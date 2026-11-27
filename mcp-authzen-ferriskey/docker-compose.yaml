@@ -17,8 +17,8 @@ services:
 
   db-migrations:
     # Pinned to the commit the lab was tested with: no release has
-    # private_key_jwt yet (v0.10.2 predates it). Keep api, db-migrations and
-    # webapp on the same tag.
+    # private_key_jwt yet (v0.10.2 predates it). Switch to the first release
+    # that has it. Keep api, db-migrations and webapp on the same tag.
     image: ghcr.io/ferriskey/ferriskey-api:sha-2f1d3b9
     entrypoint: ["sqlx"]
     command: ["migrate", "run", "--source", "/usr/local/src/ferriskey/migrations"]
