@@ -38,11 +38,13 @@ services:
       DATABASE_NAME: ferriskey
       DATABASE_USER: ferriskey
       DATABASE_PASSWORD: ferriskey
-      ADMIN_USERNAME: ${FERRISKEY_ADMIN}
-      ADMIN_PASSWORD: ${FERRISKEY_ADMIN_PASSWORD}
-      ADMIN_EMAIL: ${FERRISKEY_ADMIN_EMAIL}
+      ADMIN_USERNAME: ${FERRISKEY_ADMIN:-admin}
+      ADMIN_PASSWORD: ${FERRISKEY_ADMIN_PASSWORD:-admin}
+      ADMIN_EMAIL: ${FERRISKEY_ADMIN_EMAIL:-admin@local}
       AUTHZ_ENABLED: "true"
-      SECRETS_ENCRYPTION_KEYS: ${FERRISKEY_SECRETS_ENCRYPTION_KEYS}
+      # Encrypts client secrets at rest. Demo key: set your own in .env
+      # (k1:$(openssl rand -base64 32)) for anything beyond this lab.
+      SECRETS_ENCRYPTION_KEYS: ${FERRISKEY_SECRETS_ENCRYPTION_KEYS:-k1:cRx2naLAQKI/iwyPHnJZajlY/IPfROmJDC3r5in/BJ4=}
       SERVER_PUBLIC_URL: http://localhost:3333
     ports:
       - 3333:3333
@@ -62,8 +64,8 @@ services:
     restart: "no"
     environment:
       FERRISKEY_URL: http://api:3333
-      FERRISKEY_USER: ${FERRISKEY_ADMIN}
-      FERRISKEY_PASSWORD: ${FERRISKEY_ADMIN_PASSWORD}
+      FERRISKEY_USER: ${FERRISKEY_ADMIN:-admin}
+      FERRISKEY_PASSWORD: ${FERRISKEY_ADMIN_PASSWORD:-admin}
     volumes:
       - ./ferriskey:/opt/ferriskey:ro
       # mcp_proxy's generated secret, handed to agentgateway; never on the host

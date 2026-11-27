@@ -18,6 +18,7 @@ Each lab runs as a small Docker Compose environment that demonstrates a concrete
 | Component | Role in the labs |
 |-----------|------------------|
 | [Keycloak](https://www.keycloak.org/) | OpenID Provider and AuthZEN PDP |
+| [FerrisKey](https://ferriskey.rs/) | OpenID Provider and AuthZEN PDP, with native Cedar policies |
 | [Agent Gateway](https://agentgateway.dev/) | MCP gateway acting as the Policy Enforcement Point |
 | [OpenID AuthZEN](https://openid.net/specs/openid-authzen-authorization-api-1_0-ID1.html) | Standard API between the PEP and the PDP |
 | [Cedar](https://www.cedarpolicy.com/) | Policy language and evaluation engine behind the PDP's decisions, added to Keycloak by the [Cedar policy provider](https://github.com/embesozzi/keycloak-cedar-authorization) |
@@ -27,17 +28,19 @@ Each lab runs as a small Docker Compose environment that demonstrates a concrete
 
 - Docker with Docker Compose
 - `curl`, `jq` and `make`
+- `openssl`, for the FerrisKey lab (the tests sign the client's login)
 
 ### Labs
 
-Both labs run from the same folder, [`mcp-authzen`](mcp-authzen/README.md): Agent Gateway enforces per-tool authorization for an MCP server, and Keycloak decides through AuthZEN. They differ only in the policy engine Keycloak uses.
+In every lab, Agent Gateway enforces per-tool authorization for an MCP server and a PDP decides through AuthZEN. The first two run from the same folder, [`mcp-authzen`](mcp-authzen/README.md), and differ only in the policy engine Keycloak uses; the third swaps Keycloak for FerrisKey, in [`mcp-authzen-ferriskey`](mcp-authzen-ferriskey/README.md).
 
 | Lab | What you'll learn | Post |
 |-----|-------------------|------|
 | [MCP Tool Authorization with OpenID AuthZEN](mcp-authzen/README.md) | Externalize per-tool authorization for an MCP server to a standards-based PDP, with Keycloak default policies | [Implementing OpenID AuthZEN in Agent Gateway](https://embesozzi.github.io/posts/martin-besozzi/implementing-openid-authzen-in-agentgateway/) |
 | [MCP Tool Authorization with Cedar](mcp-authzen/README.md#policy-engines-keycloak-default-policies-or-cedar-policies) | The same authorization written as Cedar policies, with the Keycloak Cedar provider | [Keycloak Cedar Authorization with AuthZEN](https://embesozzi.github.io/posts/martin-besozzi/keycloak-cedar-authorization-authzen/) |
+| [MCP Tool Authorization with FerrisKey Cedar and OpenID AuthZEN](mcp-authzen-ferriskey/README.md) | The same authorization with FerrisKey as the PDP and its native Cedar engine | |
 
-To run a lab, see [Running the example](mcp-authzen/README.md#running-the-example).
+To run a lab, see [Running the example](mcp-authzen/README.md#running-the-example), or for FerrisKey, [its own section](mcp-authzen-ferriskey/README.md#running-the-example).
 
 ### Versions
 
