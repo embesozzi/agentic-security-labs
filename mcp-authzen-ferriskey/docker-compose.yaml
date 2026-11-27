@@ -1,0 +1,98 @@
+services:
+  db:
+    image: postgres:18.2
+    environment:
+      PGUSER: ferriskey
+      POSTGRES_DB: ferriskey
+      POSTGRES_USER: ferriskey
+      POSTGRES_PASSWORD: ferriskey
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d ferriskey"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  db-migrations:
+    # Pinned to the commit the lab was tested with: no release has
+    # private_key_jwt yet (v0.10.2 predates it). Keep api, db-migrations and
+    # webapp on the same tag.
+    image: ghcr.io/ferriskey/ferriskey-api:sha-2f1d3b9
+    entrypoint: ["sqlx"]
+    command: ["migrate", "run", "--source", "/usr/local/src/ferriskey/migrations"]
+    environment:
+      DATABASE_URL: postgresql://ferriskey:ferriskey@db/ferriskey
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: ghcr.io/ferriskey/ferriskey-api:sha-2f1d3b9
+    environment:
+      ALLOWED_ORIGINS: http://localhost:5555,http://127.0.0.1:5555
+      WEBAPP_URL: http://localhost:5555
+      DATABASE_HOST: db
+      DATABASE_NAME: ferriskey
+      DATABASE_USER: ferriskey
+      DATABASE_PASSWORD: ferriskey
+      ADMIN_USERNAME: ${FERRISKEY_ADMIN}
+      ADMIN_PASSWORD: ${FERRISKEY_ADMIN_PASSWORD}
+      ADMIN_EMAIL: ${FERRISKEY_ADMIN_EMAIL}
+      AUTHZ_ENABLED: "true"
+      SECRETS_ENCRYPTION_KEYS: ${FERRISKEY_SECRETS_ENCRYPTION_KEYS}
+      SERVER_PUBLIC_URL: http://localhost:3333
+    ports:
+      - 3333:3333
+    depends_on:
+      db-migrations:
+        condition: service_completed_successfully
+
+  webapp:
+    image: ghcr.io/ferriskey/ferriskey-webapp:sha-2f1d3b9
+    environment:
+      API_URL: http://localhost:3333
+    ports:
+      - 5555:80
+
+  ferriskey-bootstrap:
+    build: ./ferriskey
+    restart: "no"
+    environment:
+      FERRISKEY_URL: http://api:3333
+      FERRISKEY_USER: ${FERRISKEY_ADMIN}
+      FERRISKEY_PASSWORD: ${FERRISKEY_ADMIN_PASSWORD}
+    volumes:
+      - ./ferriskey:/opt/ferriskey:ro
+      # mcp_proxy's generated secret, handed to agentgateway; never on the host
+      - ferriskey-secrets:/bootstrap
+    depends_on:
+      - api
+
+  agentic-agentgateway:
+    image: cr.agentgateway.dev/agentgateway:latest
+    volumes:
+      - ./agentgateway/config-ferriskey.yaml:/config.yaml:ro
+      - ferriskey-secrets:/bootstrap:ro
+    command:
+      - "-f"
+      - "/config.yaml"
+    ports:
+      - "3000:3000"
+    depends_on:
+      ferriskey-bootstrap:
+        condition: service_completed_successfully
+
+  payments-mcp:
+    build:
+      context: ../shared/payments-mcp
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+
+volumes:
+  pgdata:
+    name: ferriskey_pgdata
+  ferriskey-secrets:

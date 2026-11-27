@@ -1,0 +1,75 @@
+# Realm description for `ferris-ctl realm import --from config`:
+# roles, demo users and the two clients (mcp-client for MCP sessions,
+# mcp_proxy as the AuthZEN policy enforcement point).
+# mcp-client's signing key (private_key_jwt), the audience mapper and the
+# Cedar policies are applied by bootstrap-authzen.sh, since the import does
+# not cover them.
+name: mcp
+
+roles:
+  - name: payments_user
+    description: Can list/view accounts and create payments
+    permissions: []
+  - name: payments_manager
+    description: Can also approve/cancel payments
+    permissions: []
+  - name: payments_admin
+    description: Full access
+    permissions: []
+  - name: authzen_pep
+    description: May call the AuthZEN evaluation API
+    permissions:
+      - evaluate_authorization
+
+clients:
+  - client_id: mcp-client
+    name: mcp-client
+    client_type: confidential
+    public_client: false
+    direct_access_grants_enabled: true
+    service_account_enabled: false
+  - client_id: mcp_proxy
+    name: mcp_proxy
+    client_type: confidential
+    public_client: false
+    direct_access_grants_enabled: false
+    service_account_enabled: true
+
+# Passwords are imported as bcrypt hashes, which skips the realm's password
+# policy (it would reject these demo passwords).
+# Demo only: generate one with `htpasswd -nbBC 10 x <password> | cut -d: -f2`.
+users:
+  - username: alice
+    firstname: Alice
+    lastname: User
+    email: alice@mcp.local
+    email_verified: true
+    roles: [payments_user]
+    credential:                       # password: alice123
+      algorithm: bcrypt
+      secret_data: '$2y$10$wu5eHqoktdID.Ff4bhDt8u88l2krWtpmlHp0MH9wU6EIqCWnAauQG'
+      hash_iterations: 10
+  - username: bob
+    firstname: Bob
+    lastname: Manager
+    email: bob@mcp.local
+    email_verified: true
+    roles: [payments_manager]
+    credential:                       # password: bob123
+      algorithm: bcrypt
+      secret_data: '$2y$10$Tf3NjAZS6YGQhNF3wci9r.PL6Q8fhQAVHjh4L7DBW7lf4pgNFb.PK'
+      hash_iterations: 10
+  - username: carol
+    firstname: Carol
+    lastname: Admin
+    email: carol@mcp.local
+    email_verified: true
+    roles: [payments_admin]
+    credential:                       # password: carol123
+      algorithm: bcrypt
+      secret_data: '$2y$10$6qmu8.ogpIqR52r6hf2oCuNlKlVOun1khB34gZAMbOfDG9zOk6I.O'
+      hash_iterations: 10
+  # Created with mcp_proxy (service_account_enabled): the import reuses the
+  # user and grants it the AuthZEN role.
+  - username: service-account-mcp_proxy
+    roles: [authzen_pep]

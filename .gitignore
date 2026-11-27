@@ -1,0 +1,6 @@
+.idea
+.DS_Store
+# Local overrides of .env.example
+.env
+agentgateway-issue-client-credentials.md
+ferris-ctl-issues.md

@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# FerrisKey as the AuthZEN PDP (docker-compose.yaml).
+gateways:
+  default:
+    port: 3000
+    # FerrisKey-specific: its AuthZEN endpoint only answers a service account
+    # holding evaluate_authorization, so the gateway first gets its own
+    # mcp_proxy token with the client_credentials grant. The token is cached
+    # until shortly before it expires, so the token endpoint is called about
+    # once per token lifetime, not on every request.
+    extAuthz:
+      host: api:3333
+      cache:
+        key:
+        - '"pep-token"'
+        ttl: extauthz.expires - 5
+        maxEntries: 1
+      policies:
+        # mcp_proxy:<secret>, base64-encoded, written by the bootstrap
+        backendAuth:
+          key:
+            value:
+              file: /bootstrap/mcp_proxy.basic
+            location:
+              header:
+                name: authorization
+                prefix: 'Basic '
+      protocol:
+        http:
+          path: '"/realms/mcp/protocol/openid-connect/token"'
+          addRequestHeaders:
+            content-type: '"application/x-www-form-urlencoded"'
+            :method: '"POST"'
+          body: 'form.encode({"grant_type": "client_credentials"})'
+          metadata:
+            token: json(response.body).access_token
+            expires: unvalidatedJwtPayload(json(response.body).access_token).exp
+mcp:
+  policies:
+    cors:
+      allowHeaders: [mcp-protocol-version, content-type]
+      allowOrigins: ['*']
+    # Validate the MCP session's bearer token
+    jwtAuth:
+      issuer: http://localhost:3333/realms/mcp
+      audiences: [mcp_proxy]
+      jwks:
+        url: http://api:3333/realms/mcp/protocol/openid-connect/certs
+    extAuthz:
+      conditional:
+      # `mcp.tool` is only set for a `tools/call` request, so `initialize`,
+      # `tools/list`, etc. skip the PDP call entirely.
+      - condition: has(mcp.tool)
+        host: api:3333
+        protocol:
+          http:
+            # AuthZEN Authorization API 1.0, using FerrisKey's
+            # implementation: https://openid.net/specs/openid-authzen-authorization-api-1_0-ID1.html
+            path: '"/realms/mcp/authzen/access/v1/evaluation"'
+            addRequestHeaders:
+              content-type: '"application/json"'
+              :method: '"POST"'
+              # The mcp_proxy token obtained by the gateway policy above
+              authorization: '"Bearer " + extauthz.token'
+            # FerrisKey binding: a `FerrisKey::User` subject is resolved from
+            # the directory (roles included), so the request carries no claims
+            # the PDP has to trust. Tools are named `<server>/<tool>`.
+            body: |
+              {
+                "subject": {"type": "FerrisKey::User", "id": jwt.sub},
+                "resource": {"type": "tool", "id": "payments/" + mcp.tool.name},
+                "action": {"name": "call_tool"},
+                "context": {"agent": jwt.azp}
+              }
+            # AuthZEN endpoint answers 200 OK; the decision
+            # itself is in the body. Pull it into the `extauthz` variable so it
+            # can be enforced explicitly below.
+            metadata:
+              decision: json(response.body).decision
+    authorization:
+      rules:
+      - require: '!has(mcp.tool) || extauthz.decision == true'
+  targets:
+  - name: payments-mcp
+    mcp:
+      host: http://payments-mcp:3001/mcp

@@ -1,0 +1,8 @@
+{
+  "kid": "mcp-client",
+  "use": "sig",
+  "alg": "RS256",
+  "kty": "RSA",
+  "n": "zgW7QMSzfix9MnSqsGYZBVt5BJLfaZna0h6TCXEIbPG3e_tFUQo795hp74jJezD_lFCwSXMYW-nvhOqKP_jibwo2rCKm04f_c9vZqGZ9Nvhc46mvBqBR-yXr0XfzeMzfgt-jcrxz5hudVWbQK6tD78Kbh1R3ax0TANEAmkqe03nP7vSAmiET4JFC9jTghf9WbLCQo-aj0TpDJQBRlmR91JH_7pszESgrFeH5XQOxt0VhWpMjkCIAYvDvvmtZdbBNng-CIAZFqA9ZjgDXEEnDobFtD-sfeBkkDV0ZAO1VXAUgnGNGs8Ml5NzlZlsypc_LaWm8u9q7hWXQLfuoHyqI1w",
+  "e": "AQAB"
+}

@@ -25,11 +25,13 @@ if [[ $# -lt 2 ]]; then
   exit 1
 fi
 
-# Defaults match mcp-authzen (Keycloak). For another IdP, set IDP_URL and
-# MCP_CLIENT_SECRET.
+# Defaults match mcp-authzen (Keycloak), where mcp-client has a fixed secret.
+# For another IdP set IDP_URL, and MCP_CLIENT_SECRET or, for a private_key_jwt
+# client (mcp-authzen-ferriskey), MCP_CLIENT_KEY: the key that signs its login.
 IDP_URL="${IDP_URL:-${KEYCLOAK_URL:-http://localhost:7080}}"
 GATEWAY_URL="${GATEWAY_URL:-http://localhost:3000}"
 MCP_CLIENT_SECRET="${MCP_CLIENT_SECRET:-mcp-client-secret}"
+MCP_CLIENT_KEY="${MCP_CLIENT_KEY:-}"
 
 USER="$1"
 TOOL="$2"
@@ -45,8 +47,29 @@ if [[ -z "$ARGS" ]]; then
   esac
 fi
 
-TOKEN=$(curl -s "$IDP_URL/realms/mcp/protocol/openid-connect/token" \
-  -u "mcp-client:$MCP_CLIENT_SECRET" \
+# private_key_jwt (RFC 7523): a short-lived JWT signed with the client's key
+# replaces the secret.
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+client_assertion() {
+  local now header payload
+  now=$(date +%s)
+  header=$(printf '{"alg":"RS256","typ":"JWT","kid":"mcp-client"}' | b64url)
+  payload=$(printf '{"iss":"mcp-client","sub":"mcp-client","aud":"%s","iat":%d,"exp":%d,"jti":"%s"}' \
+    "$1" "$now" $((now + 60)) "$(openssl rand -hex 16)" | b64url)
+  printf '%s.%s.%s' "$header" "$payload" \
+    "$(printf '%s.%s' "$header" "$payload" | openssl dgst -sha256 -sign "$MCP_CLIENT_KEY" | b64url)"
+}
+
+TOKEN_URL="$IDP_URL/realms/mcp/protocol/openid-connect/token"
+if [[ -n "$MCP_CLIENT_KEY" ]]; then
+  CLIENT_AUTH=(-d client_id=mcp-client
+    -d client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+    -d "client_assertion=$(client_assertion "$TOKEN_URL")")
+else
+  CLIENT_AUTH=(-u "mcp-client:$MCP_CLIENT_SECRET")
+fi
+
+TOKEN=$(curl -s "$TOKEN_URL" "${CLIENT_AUTH[@]}" \
   -d grant_type=password -d "username=$USER" -d "password=${USER}123" -d scope=openid \
   | jq -r .access_token)
 [[ "$TOKEN" != null ]] || { echo "Error: could not get a token for $USER" >&2; exit 1; }
