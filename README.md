@@ -39,6 +39,14 @@ Both labs run from the same folder, [`mcp-authzen`](mcp-authzen/README.md): Agen
 
 To run a lab, see [Running the example](mcp-authzen/README.md#running-the-example).
 
+### See it step by step
+
+[Identity Flows](https://embesozzi.github.io/identity-flows-site/) provides interactive walkthroughs of these labs.
+
+**Per-Tool Authorization for MCP** shows how an MCP gateway enforces authorization using OpenID AuthZEN. Follow each message, inspect the Access Evaluation requests and responses, and understand why Alice can create a payment but cannot approve it.
+
+Explore the sequence and network views, then [run the scenario yourself](mcp-authzen/README.md#running-the-example) in the lab.
+
 ### Versions
 
 | Version | Changes |
